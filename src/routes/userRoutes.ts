@@ -2,6 +2,7 @@ import { Router, RequestHandler } from 'express';
 import { UserController } from '../controllers/userController';
 import { validate } from '../middleware/validate';
 import { authMiddleware } from '../middleware/auth';
+import { requireAdmin } from '../middleware/requireAdmin';
 import {
     createUserSchema,
     updateUserSchema,
@@ -21,12 +22,13 @@ const checkHandlers = (routeLabel: string, ...handlers: unknown[]): RequestHandl
     return handlers as RequestHandler[];
 };
 
-// Protected routes (require valid JWT)
+// Admin only: list all users
 userRoutes.get(
     '/',
     ...checkHandlers(
         'GET /',
         authMiddleware,
+        requireAdmin,
         validate(paginationQuerySchema, 'query'),
         asyncHandler(UserController.getAll)
     )
@@ -52,23 +54,26 @@ userRoutes.post(
     )
 );
 
-// Protected routes (require valid JWT)
+// Admin only: update user (role, active/disabled, name...)
 userRoutes.put(
     '/:id',
     ...checkHandlers(
         'PUT /:id',
         authMiddleware,
+        requireAdmin,
         validate(idParamSchema, 'params'),
         validate(updateUserSchema),
         asyncHandler(UserController.update)
     )
 );
 
+// Admin only: delete user
 userRoutes.delete(
     '/:id',
     ...checkHandlers(
         'DELETE /:id',
         authMiddleware,
+        requireAdmin,
         validate(idParamSchema, 'params'),
         asyncHandler(UserController.delete)
     )

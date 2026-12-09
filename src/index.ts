@@ -19,6 +19,7 @@ import { requestLoggingMiddleware } from './middleware/requestLogger';
 import { userRoutes } from './routes/userRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { authRoutes } from './routes/authRoutes';
+import { taskRoutes } from './routes/taskRoutes';
 
 // ==========================================
 // INITIALIZE EXPRESS
@@ -54,7 +55,7 @@ app.set('trust proxy', 1);
 
 app.use(helmetFn() as RequestHandler);
 
-// CHANGED: only allow the Angular frontend (port 4200) to call this API
+// Only allow the Angular frontend to call this API
 app.use(
     corsFn({
         origin: process.env.FRONTEND_URL || 'http://localhost:4200',
@@ -81,6 +82,7 @@ app.use('/health', unwrap(healthRoutes) as unknown as RequestHandler);
 
 app.use('/api/auth', unwrap(authRoutes) as unknown as RequestHandler);
 app.use('/api/users', unwrap(userRoutes) as unknown as RequestHandler);
+app.use('/api/tasks', unwrap(taskRoutes) as unknown as RequestHandler);
 
 // ==========================================
 // 404 HANDLER

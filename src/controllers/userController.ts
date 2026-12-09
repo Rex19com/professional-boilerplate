@@ -45,6 +45,22 @@ export class UserController {
 
     static async update(req: Request, res: Response) {
         const id = Number(req.params.id);
+
+        // An admin cannot change their own role or disable themselves
+        if (
+            id === res.locals.currentUserId &&
+            (req.body.role !== undefined || req.body.isActive !== undefined)
+        ) {
+            res.status(400).json({
+                success: false,
+                error: {
+                    code: 'PROTECTED_ACCOUNT',
+                    message: 'You cannot change your own role or disable your own account',
+                },
+            });
+            return;
+        }
+
         const user = await UserService.update(id, req.body);
 
         logger.info('User updated', { userId: id });
@@ -53,6 +69,18 @@ export class UserController {
 
     static async delete(req: Request, res: Response) {
         const id = Number(req.params.id);
+
+        if (id === res.locals.currentUserId) {
+            res.status(400).json({
+                success: false,
+                error: {
+                    code: 'PROTECTED_ACCOUNT',
+                    message: 'You cannot delete your own account',
+                },
+            });
+            return;
+        }
+
         await UserService.delete(id);
 
         logger.info('User deleted', { userId: id });

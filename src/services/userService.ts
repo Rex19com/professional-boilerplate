@@ -21,7 +21,7 @@ export class UserService {
     static async findAll(options: FindAllOptions): Promise<[User[], number]> {
         const { page, limit, sort, order } = options;
         const skip = (page - 1) * limit;
-        const allowedSortFields = ['id', 'name', 'email', 'isActive', 'age', 'createdAt', 'updatedAt'];
+        const allowedSortFields = ['id', 'name', 'email', 'isActive', 'role', 'age', 'createdAt', 'updatedAt'];
         const safeSort = allowedSortFields.includes(sort) ? sort : 'createdAt';
 
         return this.getRepository().findAndCount({
@@ -30,6 +30,8 @@ export class UserService {
                 name: true,
                 email: true,
                 isActive: true,
+                isVerified: true,
+                role: true,
                 age: true,
                 createdAt: true,
                 updatedAt: true,
@@ -48,6 +50,8 @@ export class UserService {
                 name: true,
                 email: true,
                 isActive: true,
+                isVerified: true,
+                role: true,
                 age: true,
                 createdAt: true,
                 updatedAt: true,

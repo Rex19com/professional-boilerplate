@@ -35,6 +35,7 @@ export const updateUserSchema = Joi.object({
     email: Joi.string().email({ tlds: { allow: false } }),
     age: Joi.number().integer().min(13).max(120),
     isActive: Joi.boolean(),
+    role: Joi.string().valid('admin', 'user'),
 }).min(1);
 
 export const idParamSchema = Joi.object({
