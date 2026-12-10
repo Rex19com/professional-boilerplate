@@ -42,16 +42,17 @@ export class VerificationService {
 
     await userRepository.save(user);
 
-    try {
-      await EmailService.sendVerificationEmail(email, verificationToken);
-      logger.info('Verification email sent', { email, userId: user.id });
-    } catch (error) {
-      logger.error('Failed to send verification email', { email, error });
-    }
-
-    return {
-      message: 'Registration successful. Please check your email to verify your account.',
+    logger.info('User registered, waiting for on-page verification', {
+      email,
       userId: user.id,
+    });
+
+    // No email is sent here. The token is returned so the frontend can show
+    // the "Verify my email" page, which calls GET /api/auth/verify-email.
+    return {
+      message: 'Registration successful. Please verify your email.',
+      userId: user.id,
+      verificationToken,
     };
   }
 

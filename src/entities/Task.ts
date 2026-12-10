@@ -4,8 +4,11 @@ import {
    Column,
    CreateDateColumn,
    UpdateDateColumn,
-   Index
+   Index,
+   ManyToOne,
+   JoinColumn,
 } from 'typeorm';
+import { User } from './User';
 
 @Entity('tasks')
 @Index(['userId'])
@@ -25,6 +28,9 @@ export class Task {
    @Column({ type: 'varchar', length: 10, default: 'pending' })
    status: 'pending' | 'done';
 
+   @Column({ type: 'date', nullable: true })
+   dueDate: string | null;
+
    // false = "Disabled" in the Tasks page
    @Column({ default: true })
    isActive: boolean;
@@ -32,6 +38,10 @@ export class Task {
    // The user who owns this task
    @Column()
    userId: number;
+
+   @ManyToOne(() => User, { onDelete: 'CASCADE' })
+   @JoinColumn({ name: 'userId' })
+   user: User;
 
    @CreateDateColumn()
    createdAt: Date;
