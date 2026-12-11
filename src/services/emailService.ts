@@ -1,12 +1,13 @@
-import { config } from '../config/env';
 import { createLogger } from '../utils/logger';
 import { InternalError } from '../utils/errors';
 
 const logger = createLogger('EmailService');
 
+const SENDGRID_URL = 'https://api.sendgrid.com/v3/mail/send';
+
 export class EmailService {
   static async sendVerificationEmail(email: string, token: string) {
-    const verificationLink = `${config.frontendUrl}/verify-email?token=${token}`;
+    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
 
     const html = `
       <!DOCTYPE html>
@@ -39,12 +40,13 @@ export class EmailService {
       to: email,
       subject: 'Verify Your Email Address',
       html,
+      text: `Welcome! Verify your email by opening this link (valid for 24 hours): ${verificationLink}`,
     });
   }
 
   static async sendPasswordResetEmail(email: string, token: string) {
     // Link matches the Angular route /auth/reset-password
-    const resetLink = `${config.frontendUrl}/auth/reset-password?token=${token}`;
+    const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}`;
 
     const html = `
       <!DOCTYPE html>
@@ -67,7 +69,7 @@ export class EmailService {
           <a href="${resetLink}" class="button">Reset Password</a>
           <p>Or copy and paste this link into your browser:</p>
           <p style="word-break: break-all; font-size: 12px;">${resetLink}</p>
-          <div class="warning"><strong>⚠️ This link will expire in 1 hour.</strong></div>
+          <div class="warning"><strong>This link will expire in 1 hour.</strong></div>
           <p>If you didn't request a password reset, please ignore this email. Your password will remain unchanged.</p>
           <div class="footer">
             <p>This is an automated message. Please do not reply.</p>
@@ -82,53 +84,64 @@ export class EmailService {
       to: email,
       subject: 'Reset Your Password',
       html,
+      text: `Reset your password by opening this link (valid for 1 hour): ${resetLink}`,
     });
   }
 
-  private static async sendEmail(options: { to: string; subject: string; html: string }) {
-    console.log('MAILJET DEBUG: sendEmail called for', options.to); // DEBUG
+  private static async sendEmail(options: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+  }) {
+    console.log('SENDGRID DEBUG: sendEmail called for', options.to);
 
     try {
-      const auth = Buffer.from(
-        `${config.email.apiKey}:${config.email.secretKey}`,
-      ).toString('base64');
+      const apiKey = process.env.SENDGRID_API_KEY;
+      const fromEmail = process.env.EMAIL_FROM;
+      const fromName = process.env.EMAIL_FROM_NAME || 'My App';
 
-      const response = await fetch('https://api.mailjet.com/v3.1/send', {
+      if (!apiKey) {
+        throw new Error('SENDGRID_API_KEY is not set');
+      }
+      if (!fromEmail) {
+        throw new Error('EMAIL_FROM is not set');
+      }
+
+      const response = await fetch(SENDGRID_URL, {
         method: 'POST',
         headers: {
+          Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
-          Authorization: `Basic ${auth}`,
         },
         body: JSON.stringify({
-          Messages: [
-            {
-              From: { Email: config.email.from, Name: config.email.fromName },
-              To: [{ Email: options.to }],
-              Subject: options.subject,
-              HTMLPart: options.html,
-            },
+          personalizations: [{ to: [{ email: options.to }] }],
+          from: { email: fromEmail, name: fromName },
+          subject: options.subject,
+          content: [
+            { type: 'text/plain', value: options.text },
+            { type: 'text/html', value: options.html },
           ],
         }),
       });
 
-      const body = await response.text();
-      console.log('MAILJET RESPONSE:', response.status, body); // DEBUG
-
+      // SendGrid answers 202 Accepted with an empty body when it queues the email.
       if (!response.ok) {
-        throw new Error(`Mailjet API error ${response.status}: ${body}`);
+        const body = await response.text();
+        throw new Error(`SendGrid API error ${response.status}: ${body}`);
       }
 
+      console.log('SENDGRID OK:', response.status);
       logger.info('Email sent successfully', {
         to: options.to,
         subject: options.subject,
-        response: body,
       });
     } catch (error) {
-      console.error('MAILJET ERROR:', error); // DEBUG
+      console.error('SENDGRID ERROR:', error);
       logger.error('Failed to send email', {
         to: options.to,
         subject: options.subject,
-        error,
+        error: error instanceof Error ? error.message : error,
       });
       throw new InternalError('Failed to send email');
     }
