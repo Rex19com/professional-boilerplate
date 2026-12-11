@@ -19,12 +19,11 @@ const envSchema = Joi.object({
     JWT_SECRET: Joi.string().min(32).required(),
     JWT_EXPIRES_IN: Joi.string().default('24h'),
 
-    // Email Configuration
-    SMTP_HOST: Joi.string().required(),
-    SMTP_PORT: Joi.number().default(587),
-    SMTP_USER: Joi.string().required(),
-    SMTP_PASS: Joi.string().required(),
+    // Email Configuration (Mailjet HTTP API)
+    MAILJET_API_KEY: Joi.string().required(),
+    MAILJET_SECRET_KEY: Joi.string().required(),
     EMAIL_FROM: Joi.string().email().required(),
+    EMAIL_FROM_NAME: Joi.string().default('Final Exam'),
 }).unknown();
 
 const { value: env, error } = envSchema.prefs({
@@ -58,10 +57,9 @@ export const config = {
 
     // Email Configuration
     email: {
-        host: env.SMTP_HOST as string,
-        port: env.SMTP_PORT as number,
-        user: env.SMTP_USER as string,
-        pass: env.SMTP_PASS as string,
+        apiKey: env.MAILJET_API_KEY as string,
+        secretKey: env.MAILJET_SECRET_KEY as string,
         from: env.EMAIL_FROM as string,
+        fromName: env.EMAIL_FROM_NAME as string,
     },
 };

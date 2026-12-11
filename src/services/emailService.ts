@@ -1,24 +1,8 @@
-import nodemailer from 'nodemailer';
 import { config } from '../config/env';
 import { createLogger } from '../utils/logger';
 import { InternalError } from '../utils/errors';
 
 const logger = createLogger('EmailService');
-
-const transporter = nodemailer.createTransport({
-  host: config.email.host,
-  port: config.email.port,
-  secure: config.email.port === 465,
-  auth: {
-    user: config.email.user,
-    pass: config.email.pass,
-  },
-});
-
-transporter
-  .verify()
-  .then(() => logger.info('✅ Email service connected'))
-  .catch((error) => logger.error('❌ Email service connection failed', { error }));
 
 export class EmailService {
   static async sendVerificationEmail(email: string, token: string) {
@@ -59,7 +43,7 @@ export class EmailService {
   }
 
   static async sendPasswordResetEmail(email: string, token: string) {
-    // CHANGED: added /auth so the link matches the Angular route /auth/reset-password
+    // Link matches the Angular route /auth/reset-password
     const resetLink = `${config.frontendUrl}/auth/reset-password?token=${token}`;
 
     const html = `
@@ -103,25 +87,39 @@ export class EmailService {
 
   private static async sendEmail(options: { to: string; subject: string; html: string }) {
     try {
-      const info = await transporter.sendMail({
-        from: `"Your App" <${config.email.from}>`,
-        to: options.to,
-        subject: options.subject,
-        html: options.html,
+      const auth = Buffer.from(
+        `${config.email.apiKey}:${config.email.secretKey}`,
+      ).toString('base64');
+
+      const response = await fetch('https://api.mailjet.com/v3.1/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${auth}`,
+        },
+        body: JSON.stringify({
+          Messages: [
+            {
+              From: { Email: config.email.from, Name: config.email.fromName },
+              To: [{ Email: options.to }],
+              Subject: options.subject,
+              HTMLPart: options.html,
+            },
+          ],
+        }),
       });
+
+      const body = await response.text();
+
+      if (!response.ok) {
+        throw new Error(`Mailjet API error ${response.status}: ${body}`);
+      }
 
       logger.info('Email sent successfully', {
         to: options.to,
         subject: options.subject,
-        messageId: info.messageId,
+        response: body,
       });
-
-      if (config.email.host === 'smtp.ethereal.email') {
-        const previewUrl = nodemailer.getTestMessageUrl(info);
-        logger.info('📧 Ethereal preview URL', { previewUrl });
-      }
-
-      return info;
     } catch (error) {
       logger.error('Failed to send email', {
         to: options.to,
