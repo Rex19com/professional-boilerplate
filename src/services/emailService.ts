@@ -86,6 +86,8 @@ export class EmailService {
   }
 
   private static async sendEmail(options: { to: string; subject: string; html: string }) {
+    console.log('MAILJET DEBUG: sendEmail called for', options.to); // DEBUG
+
     try {
       const auth = Buffer.from(
         `${config.email.apiKey}:${config.email.secretKey}`,
@@ -110,6 +112,7 @@ export class EmailService {
       });
 
       const body = await response.text();
+      console.log('MAILJET RESPONSE:', response.status, body); // DEBUG
 
       if (!response.ok) {
         throw new Error(`Mailjet API error ${response.status}: ${body}`);
@@ -121,6 +124,7 @@ export class EmailService {
         response: body,
       });
     } catch (error) {
+      console.error('MAILJET ERROR:', error); // DEBUG
       logger.error('Failed to send email', {
         to: options.to,
         subject: options.subject,
