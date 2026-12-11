@@ -42,17 +42,19 @@ export class VerificationService {
 
     await userRepository.save(user);
 
-    logger.info('User registered, waiting for on-page verification', {
-      email,
-      userId: user.id,
-    });
+    try {
+      await EmailService.sendVerificationEmail(email, verificationToken);
+      logger.info('Verification email sent', { email, userId: user.id });
+    } catch (error) {
+      // Registration still succeeds; the user can use "resend verification".
+      const detail = error instanceof Error ? error.message : error;
+      logger.error('Failed to send verification email', { email, error: detail });
+      console.error('Verification email failed:', error);
+    }
 
-    // No email is sent here. The token is returned so the frontend can show
-    // the "Verify my email" page, which calls GET /api/auth/verify-email.
     return {
-      message: 'Registration successful. Please verify your email.',
+      message: 'Registration successful. Please check your email to verify your account.',
       userId: user.id,
-      verificationToken,
     };
   }
 
@@ -107,7 +109,9 @@ export class VerificationService {
       await EmailService.sendVerificationEmail(email, verificationToken);
       logger.info('Verification email resent', { email, userId: user.id });
     } catch (error) {
-      logger.error('Failed to resend verification email', { email, error });
+      const detail = error instanceof Error ? error.message : error;
+      logger.error('Failed to resend verification email', { email, error: detail });
+      console.error('Resend verification email failed:', error);
     }
 
     return { message: 'If an account with that email exists, a verification email has been sent.' };
@@ -138,7 +142,9 @@ export class VerificationService {
       await EmailService.sendPasswordResetEmail(email, resetToken);
       logger.info('Password reset email sent', { email, userId: user.id });
     } catch (error) {
-      logger.error('Failed to send password reset email', { email, error });
+      const detail = error instanceof Error ? error.message : error;
+      logger.error('Failed to send password reset email', { email, error: detail });
+      console.error('Password reset email failed:', error);
     }
 
     return { message: 'If an account with that email exists, a reset link has been sent.' };
